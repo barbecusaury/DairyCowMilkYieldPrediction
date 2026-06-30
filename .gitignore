@@ -1,0 +1,32 @@
+# Build output
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE and editor files
+.idea/
+**/.idea/
+.vscode/
+**/.vscode/
+*.iml
+
+# Local Maven settings
+settings.xml
+**/settings.xml
+
+# Runtime uploads and local data
+uploads/
+**/uploads/
+data/
+**/data/mysql/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# OS files
+.DS_Store
+Thumbs.db

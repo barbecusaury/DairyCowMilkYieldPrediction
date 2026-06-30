@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>奶牛产奶预测系统</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+tailwind.config = {
+theme: {
+    extend: {
+        colors: {
+            primary: '#2563EB',
+            secondary: '#4B5563'
+        },
+        borderRadius: {
+            'none': '0px',
+            'sm': '2px',
+            DEFAULT: '4px',
+            'md': '8px',
+            'lg': '12px',
+            'xl': '16px',
+            '2xl': '20px',
+            '3xl': '24px',
+            'full': '9999px',
+            'button': '4px'
+        }
+    }
+}
+}
+</script>
+<style>
+body {
+    min-height: 1024px;
+    background: #000000;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.chart-container {
+    width: 100%;
+    height: 300px;
+}
+.glass-effect {
+    
+    background: rgba(15, 23, 42, 0.8);
+    border: 2px solid;
+    border-image: linear-gradient(45deg, rgba(0, 255, 0, 0.6), rgba(37, 99, 235, 0.6)) 1;
+    box-shadow: 0 0 20px rgba(0, 255, 0, 0.2), 0 0 40px rgba(37, 99, 235, 0.2);
+    color: white;
+}
+@keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0px); }
+}
+.float-animation {
+    animation: float 3s ease-in-out infinite;
+}
+.gradient-text {
+    background: linear-gradient(45deg, #00ff00, #2563EB);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.hover-scale {
+    transition: transform 0.2s ease;
+}
+.hover-scale:hover {
+    transform: scale(1.02);
+}
+#cowSelect option {
+    background-color: #1E293B;  /* 选项背景色（深蓝色） */
+    color: white;               /* 选项文字颜色 */
+    padding: 8px;              /* 内边距 */
+}
+#selectedCow {
+    color: #00ff00;  /* 绿色高亮 */
+    font-weight: 500;
+}
+
+/* 滑块样式 */
+input[type="range"] {
+    -webkit-appearance: none;
+    height: 8px;
+    background: linear-gradient(90deg, #00ff00 0%, #2563EB 100%);
+    border-radius: 4px;
+    outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.5);
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+}
+
+input[type="range"]::-moz-range-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.5);
+}
+</style>
+</head>
+<body class="bg-[#0F172A]">
+    <!-- 页面顶部标题 -->
+    <div class="text-center py-6">
+        <h1 class="text-3xl font-bold gradient-text">奶牛产奶预测系统</h1>
+        <span class="px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">Beta</span>
+    </div>
+
+    <div class="max-w-[1440px] mx-auto px-8 py-6">
+       
+        
+
+
+        
+        <main class="grid grid-cols-3 gap-8">
+            <div class="col-span-2 space-y-6">
+                <!-- 添加下拉框 -->
+                <div class="glass-effect p-6 rounded-lg hover-scale">
+                    <h2 class="text-lg font-medium text-white mb-4">选择奶牛</h2>
+                    <select id="cowSelect" class="w-full py-2 px-4 bg-transparent border border-gray-200 rounded-lg text-sm text-white focus:outline-none focus:border-primary">
+                        <option value="" disabled selected hidden>请选择奶牛编号</option>
+                        <option value="HF-2024-089">HF-2024-089</option>
+                        <option value="HF-2024-075">HF-2024-075</option>
+                        <option value="HF-2024-062">HF-2024-062</option>
+                        <option value="HF-2024-058">HF-2024-058</option>
+                    </select>
+                </div>
+                
+                
+                
+                <div class="glass-effect p-6 rounded-lg hover-scale">
+                    <div class="aspect-video bg-httpsgray-100 rounded-lg overflow-hidden mb-4">
+                        <img src="https://pic.52112.com/180710/JPG-180710_433/lIN3nivexm_small.jpg"
+                             alt="奶牛图像"
+                             id="previewImage"
+                             class="w-full h-full object-cover object-center">
+                        <input id="imageUploadInput" type="file" accept="image/*" class="hidden">
+                    </div>
+                    <div class="flex items-center justify-between text-sm text-gray-500">
+                        <span id="uploadTime">上传时间：2024-01-20 14:30:25</span>
+                        <span id="selectedCow">奶牛编号：未选择</span>
+                    </div>
+                </div>
+                
+                <div class="glass-effect p-6 rounded-lg hover-scale h-[244px]">
+                    <h2 class="text-lg font-medium text-white mb-4">图像调节</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm text-gray-300 mb-2">亮度</label>
+                            <input id="brightnessRange" type="range" class="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer" min="0" max="100" value="50" step="1">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-300 mb-2">对比度</label>
+                            <input id="contrastRange" type="range" class="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer" min="0" max="100" value="50" step="1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="space-y-6">
+                <div class="glass-effect p-6 rounded-lg hover-scale">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-medium text-white">预测结果</h2>
+                        <span id="predictionUpdatedAt" class="text-xs text-gray-500">更新于 3 分钟前</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="p-4 bg-gray-800 rounded-lg">
+                            <div class="text-sm text-gray-300 mb-2">预计日产奶量</div>
+                            <div id="predictedMilkYieldValue" class="text-4xl font-bold gradient-text float-animation">32.5</div>
+                            <div class="text-sm text-gray-500 mt-1">升/天</div>
+                            <div class="flex items-center gap-1 text-green-600 text-sm mt-2">
+                                <i class="fas fa-arrow-up"></i>
+                                <span>较昨日 +2.3%</span>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-gray-800 rounded-lg">
+                            <div class="text-sm text-gray-300 mb-2">预测可信度</div>
+                            <div id="predictionAccuracyValue" class="text-4xl font-bold" style="color: #00ff00">95%</div>
+                            <div class="text-sm text-gray-500 mt-1">准确率</div>
+                            <div class="flex items-center gap-1 text-green-600 text-sm mt-2">
+                                <i class="fas fa-check-circle"></i>
+                                <span>模型状态良好</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-6 border-t border-gray-100">
+                        <div class="flex items-center justify-between text-sm">
+                            <div class="text-gray-500">模型版本</div>
+                            <div class="text-white">v2.3.1</div>
+                        </div>
+                        <div class="flex items-center justify-between text-sm mt-2">
+                            <div class="text-gray-500">样本数量</div>
+                            <div class="text-white">1,234 份</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-effect p-6 rounded-lg hover-scale">
+                    <h2 class="text-lg font-medium text-white mb-4">产奶趋势</h2>
+                    <div id="chart" class="chart-container"></div>
+                </div>
+                
+                <div class="space-y-4">
+                    <button id="predictButton" class="w-full py-3 bg-gradient-to-r from-[#00ff00] to-[#2563EB] text-white font-medium !rounded-button whitespace-nowrap hover:opacity-90 transition-all duration-300 hover:shadow-lg">
+                        开始预测
+                    </button>
+                    <button id="reuploadButton" class="w-full py-3 bg-gray-100 border border-gray-200 text-gray-800 font-medium !rounded-button whitespace-nowrap hover:bg-gray-50">
+                        重新上传
+                    </button>
+                    <button class="w-full py-3 text-white font-medium !rounded-button whitespace-nowrap hover:bg-gray-800/50">
+                        查看历史记录
+                    </button>
+                </div>
+            </div>
+        </main>
+        
+        <div class="mt-8 glass-effect p-6 rounded-lg hover-scale">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-lg font-medium text-white">最近预测记录</h2>
+                <button class="text-primary text-sm hover:underline">查看全部</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-gray-200">
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">奶牛编号</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">预测时间</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">预测牛种品质</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">实际牛种品质</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">准确率</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b border-gray-100">
+                            <td class="py-3 px-4 text-sm text-white">HF-2024-089</td>
+                            <td class="py-3 px-4 text-sm text-gray-500">2024-01-20 14:30</td>
+                            <td class="py-3 px-4 text-sm text-white">32.5 升/天</td>
+                            <td class="py-3 px-4 text-sm text-white">31.8 升/天</td>
+                            <td class="py-3 px-4 text-sm text-green-600">-2.1%</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 text-xs bg-green-100 text-green-600 rounded-full">正常</span></td>
+                        </tr>
+                        <tr class="border-b border-gray-100">
+                            <td class="py-3 px-4 text-sm text-white">HF-2024-075</td>
+                            <td class="py-3 px-4 text-sm text-gray-500">2024-01-20 13:45</td>
+                            <td class="py-3 px-4 text-sm text-white">28.2 升/天</td>
+                            <td class="py-3 px-4 text-sm text-white">27.9 升/天</td>
+                            <td class="py-3 px-4 text-sm text-green-600">-1.1%</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 text-xs bg-green-100 text-green-600 rounded-full">正常</span></td>
+                        </tr>
+                        <tr class="border-b border-gray-100">
+                            <td class="py-3 px-4 text-sm text-white">HF-2024-062</td>
+                            <td class="py-3 px-4 text-sm text-gray-500">2024-01-20 13:15</td>
+                            <td class="py-3 px-4 text-sm text-white">30.1 升/天</td>
+                            <td class="py-3 px-4 text-sm text-white">27.5 升/天</td>
+                            <td class="py-3 px-4 text-sm text-yellow-600">-8.6%</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 text-xs bg-yellow-100 text-yellow-600 rounded-full">需注意</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 text-sm text-white">HF-2024-058</td>
+                            <td class="py-3 px-4 text-sm text-gray-500">2024-01-20 12:30</td>
+                            <td class="py-3 px-4 text-sm text-white">29.8 升/天</td>
+                            <td class="py-3 px-4 text-sm text-white">29.5 升/天</td>
+                            <td class="py-3 px-4 text-sm text-green-600">-1.0%</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 text-xs bg-green-100 text-green-600 rounded-full">正常</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    
+    <!-- 调试面板（默认隐藏） -->
+    <div id="debugPanel" class="fixed bottom-4 left-4 bg-gray-900 border border-gray-700 p-4 rounded-lg shadow-lg z-50 w-96 max-h-96 overflow-auto text-xs" style="display: none;">
+        <div class="flex justify-between items-center mb-2">
+            <h3 class="text-white text-sm font-bold">API调试信息</h3>
+            <button id="closeDebugBtn" class="text-gray-400 hover:text-white">&times;</button>
+        </div>
+        <div id="debugLogs" class="text-gray-400 space-y-1">
+            <!-- 日志会被添加到这里 -->
+        </div>
+    </div>
+
+    <script>
+        // 定义API基础URL - 支持通过 ?api=http://localhost:8082/api 临时指定测试后端
+        const apiUrlFromQuery = new URLSearchParams(window.location.search).get('api');
+        window.API_BASE_URL = apiUrlFromQuery || 'http://localhost:8080/api';
+        console.log('初始化API基础URL:', API_BASE_URL);
+        
+        // 添加轮询变量
+        window.dataPollingIntervalId = null;
+        window.pollingEnabled = true; // 保持实时数据始终开启
+        window.pollingInterval = 5000; // 默认5秒轮询一次
+        
+        // 图像调节功能
+        const brightnessRange = document.getElementById('brightnessRange');
+        const contrastRange = document.getElementById('contrastRange');
+        const previewImage = document.getElementById('previewImage');
+
+        // 初始化滑块值
+        let brightness = 100; // 默认亮度100%
+        let contrast = 100;   // 默认对比度100%
+
+        // 监听亮度滑块变化
+        brightnessRange.addEventListener('input', function() {
+            brightness = this.value * 2; // 将0-100的值转换为0-200
+            updateImageFilters();
+        });
+
+        // 监听对比度滑块变化
+        contrastRange.addEventListener('input', function() {
+            contrast = this.value * 2; // 将0-100的值转换为0-200
+            updateImageFilters();
+        });
+
+        // 更新图像滤镜效果
+        function updateImageFilters() {
+            previewImage.style.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
+        }
+
+        // 初始化图像效果
+        updateImageFilters();
+        
+        // 初始化页面，执行一次性操作
+        function initializeApp() {
+            try {
+                console.log('开始初始化应用...');
+                
+                // 初始化图表
+                initChart();
+                
+                // 获取最近预测记录
+                fetchRecentPredictions();
+                
+                // 从URL参数获取奶牛ID并选中
+                initPage();
+                
+                // 启动实时数据轮询
+                startDataPolling();
+                
+                console.log('应用初始化完成');
+            } catch (error) {
+                console.error('应用初始化失败:', error);
+                showErrorMessage('初始化失败', `应用初始化过程中出错: ${error.message}`);
+            }
+        }
+        
+        // 初始化图表
+        function initChart() {
+            const chartElement = document.getElementById('chart');
+            if (chartElement) {
+                window.chart = echarts.init(chartElement);
+                window.chart.setOption(window.option);
+            }
+        }
+        
+        // 从URL参数获取奶牛ID
+        function initPage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const selectedCow = urlParams.get('cow');
+            
+            if (selectedCow) {
+                const cowSelect = document.getElementById('cowSelect');
+                if (cowSelect) {
+                    cowSelect.value = selectedCow;
+                    handleCowSelectChange(); // 触发一次更新
+                }
+            }
+        }
+        
+        // 图表配置 - 将option定义为window变量使其全局可用
+        window.option = {
+            backgroundColor: 'transparent',
+            textStyle: {
+                color: '#ffffff'
+            },
+            animation: false,
+            grid: {
+                top: 40,    // 上边距增大
+                right: 30,   // 右边距增大
+                bottom: 40,  // 下边距增大
+                left: 60     // 左边距增大（避免y轴名称被裁剪）
+            },
+            xAxis: {
+                type: 'category',
+                data: ['1月', '2月', '3月', '4月', '5月', '6月', '7月'],
+                axisLine: {
+                    lineStyle: {
+                        color: '#2563EB'
+                    }
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '产奶量(升/天)',
+                min: 25,   // 根据数据最小值设定
+                max: 35,   // 根据数据最大值设定
+                axisLine: {
+                    lineStyle: {
+                        color: '#2563EB'
+                    }
+                }
+            },
+            series: [{
+                data: [28, 29.5, 31.2, 32.5, 31.8, 30.5, 32.5],
+                type: 'line',
+                smooth: true,
+                lineStyle: {
+                    color: {
+                        type: 'linear',
+                        x: 0,
+                        y: 0,
+                        x2: 1,
+                        y2: 0,
+                        colorStops: [{
+                            offset: 0,
+                            color: '#00ff00'
+                        }, {
+                            offset: 1,
+                            color: '#2563EB'
+                        }]
+                    },
+                    width: 3
+                },
+                itemStyle: {
+                    color: '#00ff00'
+                },
+                areaStyle: {
+                    color: {
+                        type: 'linear',
+                        x: 0,
+                        y: 0,
+                        x2: 0,
+                        y2: 1,
+                        colorStops: [{
+                            offset: 0,
+                            color: 'rgba(0, 255, 0, 0.2)'
+                        }, {
+                            offset: 1,
+                            color: 'rgba(37, 99, 235, 0)'
+                        }]
+                    }
+                }
+            }]
+        };
+        
+        // 单次声明元素
+        const cowSelect = document.getElementById('cowSelect');
+        const selectedCowSpan = document.getElementById('selectedCow');
+        const imageUploadInput = document.getElementById('imageUploadInput');
+        const predictButton = document.getElementById('predictButton');
+        const reuploadButton = document.getElementById('reuploadButton');
+        let selectedImageFile = null;
+
+        // 统一事件处理函数
+        function handleCowSelectChange() {
+            const selectedValue = cowSelect.value;
+            
+            // 更新显示编号
+            selectedCowSpan.textContent = selectedValue 
+                ? `奶牛编号：${selectedValue}` 
+                : '奶牛编号：未选择';
+
+            // 更新URL参数（不刷新页面）
+            if (selectedValue) {
+                const params = new URLSearchParams(window.location.search);
+                params.set('cow', selectedValue);
+                window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+            } else {
+                const params = new URLSearchParams(window.location.search);
+                params.delete('cow');
+                const query = params.toString();
+                window.history.replaceState({}, '', query ? `${window.location.pathname}?${query}` : window.location.pathname);
+            }
+
+            // 更新预测数据和图表
+            if (selectedValue) {
+                updatePredictionData(selectedValue);
+                updateChart(selectedValue);
+                
+                // 重启数据轮询
+                restartDataPolling();
+            } else {
+                // 如果没有选中的奶牛，停止轮询
+                stopDataPolling();
+            }
+        }
+
+        // 单个事件监听器
+        cowSelect.addEventListener('change', handleCowSelectChange);
+
+        function triggerImageUpload() {
+            imageUploadInput.click();
+        }
+
+        function handleImageFileSelected(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) {
+                return;
+            }
+
+            selectedImageFile = file;
+            previewImage.src = URL.createObjectURL(file);
+            uploadTime.textContent = `上传时间：${formatDisplayDate(new Date())}`;
+            addDebugLog(`[INFO] 已选择图片：${file.name}`);
+        }
+
+        async function submitPrediction() {
+            const cowId = cowSelect.value;
+            if (!cowId) {
+                showErrorMessage('请先选择奶牛', '请选择一个奶牛编号后再开始预测。');
+                return;
+            }
+
+            if (!selectedImageFile) {
+                triggerImageUpload();
+                return;
+            }
+
+            const originalText = predictButton.textContent;
+            predictButton.disabled = true;
+            predictButton.textContent = '预测中...';
+
+            try {
+                const formData = new FormData();
+                formData.append('cowId', cowId);
+                formData.append('image', selectedImageFile);
+
+                const response = await fetch(`${API_BASE_URL}/predict`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`预测请求失败: ${response.status} ${response.statusText}`);
+                }
+
+                const prediction = await response.json();
+                document.getElementById('predictedMilkYieldValue').textContent = prediction.predictedMilkYield.toFixed(1);
+                document.getElementById('predictionUpdatedAt').textContent = '刚刚更新';
+                addDebugLog(`[SUCCESS] ${prediction.cowId} 预测完成：${prediction.predictedMilkYield.toFixed(1)} 升/天`);
+
+                await fetchRecentPredictions();
+                await updateChart(cowId);
+            } catch (error) {
+                console.error('预测失败:', error);
+                showErrorMessage('预测失败', error.message);
+                addDebugLog(`[ERROR] 预测失败：${error.message}`);
+            } finally {
+                predictButton.disabled = false;
+                predictButton.textContent = originalText;
+            }
+        }
+
+        function formatDisplayDate(date) {
+            return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')} `
+                + `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}:${date.getSeconds().toString().padStart(2, '0')}`;
+        }
+
+        imageUploadInput.addEventListener('change', handleImageFileSelected);
+        predictButton.addEventListener('click', submitPrediction);
+        reuploadButton.addEventListener('click', triggerImageUpload);
+
+        // 启动数据轮询
+        function startDataPolling() {
+            // 首先停止任何现有的轮询
+            stopDataPolling();
+            
+            // 检查是否有选中的奶牛
+            const selectedCow = cowSelect.value;
+            if (!selectedCow || !window.pollingEnabled) {
+                console.log('未选择奶牛或轮询已禁用，不启动数据轮询');
+                return;
+            }
+            
+            console.log(`启动数据轮询，间隔: ${window.pollingInterval}ms`);
+            
+            // 设置轮询间隔
+            window.dataPollingIntervalId = setInterval(() => {
+                if (window.pollingEnabled) {
+                    console.log('执行数据轮询...');
+                    updatePredictionData(selectedCow);
+                    updateChart(selectedCow);
+                    fetchRecentPredictions();
+                }
+            }, window.pollingInterval);
+            
+            console.log('实时数据已启用');
+        }
+        
+        // 停止数据轮询
+        function stopDataPolling() {
+            if (window.dataPollingIntervalId) {
+                console.log('停止数据轮询');
+                clearInterval(window.dataPollingIntervalId);
+                window.dataPollingIntervalId = null;
+            }
+        }
+        
+        // 重新启动数据轮询
+        function restartDataPolling() {
+            stopDataPolling();
+            startDataPolling();
+        }
+        
+        // 切换轮询状态
+        function toggleDataPolling() {
+            window.pollingEnabled = !window.pollingEnabled;
+            
+            if (window.pollingEnabled) {
+                startDataPolling();
+                console.log('已启用实时数据更新');
+            } else {
+                stopDataPolling();
+                console.log('已禁用实时数据更新');
+            }
+        }
+        
+        // 更新为实际的API数据获取逻辑
+        async function updatePredictionData(cowId) {
+            if (!cowId) {
+                console.warn('奶牛ID为空，无法获取预测数据');
+                return;
+            }
+            
+            try {
+                // 显示加载状态
+                document.getElementById('predictedMilkYieldValue').textContent = '加载中';
+                document.getElementById('predictionAccuracyValue').textContent = '--';
+                
+                // 获取该奶牛的真实预测记录，主卡片应显示最新一次上传预测结果
+                const response = await fetch(`${API_BASE_URL}/predictions/cow/${cowId}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`获取预测数据失败: ${response.status} ${response.statusText}`);
+                }
+                
+                const predictions = await response.json();
+                
+                // 如果没有预测数据
+                if (!predictions || predictions.length === 0) {
+                    document.getElementById('predictedMilkYieldValue').textContent = '暂无数据';
+                    document.getElementById('predictionAccuracyValue').textContent = '--';
+                    return;
+                }
+                
+                // 获取最新的预测记录
+                predictions.sort((a, b) => new Date(b.predictionTime) - new Date(a.predictionTime));
+                const latestPrediction = predictions[0];
+                
+                // 更新UI
+                const predictedMilkYield = latestPrediction.predictedMilkYield.toFixed(1);
+                const accuracy = (latestPrediction.accuracyPercentage || 95).toFixed(0);
+                
+                document.getElementById('predictedMilkYieldValue').textContent = predictedMilkYield;
+                
+                const accuracyElement = document.getElementById('predictionAccuracyValue');
+                accuracyElement.textContent = `${accuracy}%`;
+                
+                // 根据准确率设置颜色
+                if (accuracy >= 90) {
+                    accuracyElement.style.color = '#00ff00'; // 绿色
+                } else if (accuracy >= 80) {
+                    accuracyElement.style.color = '#FFCC00'; // 黄色
+                } else {
+                    accuracyElement.style.color = '#FF3333'; // 红色
+                }
+                
+                // 更新上次更新时间
+                document.getElementById('predictionUpdatedAt').textContent = 
+                    `更新于 ${formatTimeDifference(new Date(latestPrediction.predictionTime))}`;
+                    
+                console.log(`已更新奶牛${cowId}的预测数据`);
+            } catch (error) {
+                console.error('获取预测数据失败:', error);
+                document.getElementById('predictedMilkYieldValue').textContent = '获取失败';
+                document.getElementById('predictionAccuracyValue').textContent = '--';
+            }
+        }
+        
+        // 格式化时间差
+        function formatTimeDifference(pastTime) {
+            const now = new Date();
+            const diffMs = now - pastTime;
+            const diffMins = Math.floor(diffMs / 60000);
+            
+            if (diffMins < 1) return '刚刚';
+            if (diffMins < 60) return `${diffMins} 分钟前`;
+            
+            const diffHours = Math.floor(diffMins / 60);
+            if (diffHours < 24) return `${diffHours} 小时前`;
+            
+            const diffDays = Math.floor(diffHours / 24);
+            return `${diffDays} 天前`;
+        }
+
+        // 将updateChart函数也改为从API获取数据
+        async function updateChart(cowId) {
+            if (!cowId) {
+                console.warn('奶牛ID为空，无法获取趋势数据');
+                return;
+            }
+            
+            try {
+                // 获取该奶牛的预测趋势数据
+                const response = await fetch(`${API_BASE_URL}/milk-trends/predictions/cow/${cowId}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`获取趋势数据失败: ${response.status} ${response.statusText}`);
+                }
+                
+                const predictions = await response.json();
+                
+                // 如果没有数据，显示空图表
+                if (!predictions || predictions.length === 0) {
+                    window.option.xAxis.data = [];
+                    window.option.series[0].data = [];
+                    window.chart.setOption(window.option);
+                    return;
+                }
+                
+                // 按日期排序（从旧到新）
+                predictions.sort((a, b) => new Date(a.predictionTime) - new Date(b.predictionTime));
+                
+                // 只取最近7条记录（如有必要）
+                const recentPredictions = predictions.slice(-7);
+                
+                // 准备图表数据
+                const dates = [];
+                const milkYields = [];
+                
+                recentPredictions.forEach(prediction => {
+                    const date = new Date(prediction.predictionTime);
+                    dates.push(`${date.getMonth() + 1}月${date.getDate()}日`);
+                    milkYields.push(prediction.predictedMilkYield);
+                });
+                
+                // 更新图表
+                window.option.xAxis.data = dates;
+                window.option.series[0].data = milkYields;
+                
+                // 动态设置Y轴范围
+                const minYield = Math.min(...milkYields);
+                const maxYield = Math.max(...milkYields);
+                const padding = (maxYield - minYield) * 0.1 || 2;
+                window.option.yAxis.min = Math.floor(minYield - padding);
+                window.option.yAxis.max = Math.ceil(maxYield + padding);
+                
+                window.chart.setOption(window.option);
+                console.log(`已更新奶牛${cowId}的趋势图`);
+                
+            } catch (error) {
+                console.error('获取趋势数据失败:', error);
+                // 显示空图表
+                window.option.xAxis.data = [];
+                window.option.series[0].data = [];
+                window.chart.setOption(window.option);
+            }
+        }
+
+        // 添加调试面板切换功能
+        document.getElementById('closeDebugBtn').addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.getElementById('debugPanel').style.display = 'none';
+        });
+        
+        // 添加日志记录和显示功能
+        function addDebugLog(message, type = 'info') {
+            // 不要在这里调用console.log，直接使用原始方法
+            originalConsoleLog.call(console, `[${type.toUpperCase()}] ${message}`);
+            
+            const logElement = document.createElement('div');
+            const colors = {
+                info: 'text-blue-400',
+                success: 'text-green-400',
+                error: 'text-red-400',
+                warn: 'text-yellow-400'
+            };
+            logElement.className = `${colors[type] || colors.info} text-xs`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.textContent = `[${timestamp}] ${message}`;
+            
+            const logsContainer = document.getElementById('debugLogs');
+            if (logsContainer) {
+                logsContainer.prepend(logElement);
+                
+                // 保持日志不超过50条
+                while (logsContainer.children.length > 50) {
+                    logsContainer.removeChild(logsContainer.lastChild);
+                }
+            }
+        }
+        
+        // 重写console方法以添加到调试面板
+        const originalConsoleLog = console.log;
+        const originalConsoleError = console.error;
+        const originalConsoleWarn = console.warn;
+        
+        // 使用函数包装器，避免循环引用
+        console.log = function(...args) {
+            // 先调用原始方法
+            originalConsoleLog.apply(console, args);
+            
+            // 只把参数转成字符串添加到调试面板
+            try {
+                const message = args.map(arg => 
+                    typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+                ).join(' ');
+                
+                // 不能再调用任何console方法，直接操作DOM
+                const logElement = document.createElement('div');
+                logElement.className = 'text-blue-400 text-xs';
+                
+                const timestamp = new Date().toLocaleTimeString();
+                logElement.textContent = `[${timestamp}] [INFO] ${message}`;
+                
+                const logsContainer = document.getElementById('debugLogs');
+                if (logsContainer) {
+                    logsContainer.prepend(logElement);
+                    
+                    // 保持日志不超过50条
+                    while (logsContainer.children.length > 50) {
+                        logsContainer.removeChild(logsContainer.lastChild);
+                    }
+                }
+            } catch (e) {
+                // 如果有错误，使用原始方法记录
+                originalConsoleError.call(console, 'Error in console.log override:', e);
+            }
+        };
+        
+        console.error = function(...args) {
+            // 先调用原始方法
+            originalConsoleError.apply(console, args);
+            
+            // 只把参数转成字符串添加到调试面板
+            try {
+                const message = args.map(arg => 
+                    typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+                ).join(' ');
+                
+                // 不能再调用任何console方法，直接操作DOM
+                const logElement = document.createElement('div');
+                logElement.className = 'text-red-400 text-xs';
+                
+                const timestamp = new Date().toLocaleTimeString();
+                logElement.textContent = `[${timestamp}] [ERROR] ${message}`;
+                
+                const logsContainer = document.getElementById('debugLogs');
+                if (logsContainer) {
+                    logsContainer.prepend(logElement);
+                    
+                    // 保持日志不超过50条
+                    while (logsContainer.children.length > 50) {
+                        logsContainer.removeChild(logsContainer.lastChild);
+                    }
+                }
+            } catch (e) {
+                // 如果有错误，使用原始方法记录
+                originalConsoleError.call(console, 'Error in console.error override:', e);
+            }
+        };
+        
+        console.warn = function(...args) {
+            // 先调用原始方法
+            originalConsoleWarn.apply(console, args);
+            
+            // 只把参数转成字符串添加到调试面板
+            try {
+                const message = args.map(arg => 
+                    typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+                ).join(' ');
+                
+                // 不能再调用任何console方法，直接操作DOM
+                const logElement = document.createElement('div');
+                logElement.className = 'text-yellow-400 text-xs';
+                
+                const timestamp = new Date().toLocaleTimeString();
+                logElement.textContent = `[${timestamp}] [WARN] ${message}`;
+                
+                const logsContainer = document.getElementById('debugLogs');
+                if (logsContainer) {
+                    logsContainer.prepend(logElement);
+                    
+                    // 保持日志不超过50条
+                    while (logsContainer.children.length > 50) {
+                        logsContainer.removeChild(logsContainer.lastChild);
+                    }
+                }
+            } catch (e) {
+                // 如果有错误，使用原始方法记录
+                originalConsoleError.call(console, 'Error in console.warn override:', e);
+            }
+        };
+        
+        // 空的updateApiStatus函数，仅作占位，避免其他地方调用出错
+        function updateApiStatus(status, message) {
+            console.log(`API状态变更：${status} - ${message}`);
+        }
+        
+        // 测试API连接
+        async function testApiConnection() {
+            try {
+                console.log(`尝试连接API: ${API_BASE_URL}/test/ping`);
+                
+                // 创建一个AbortController用于超时处理
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000); // 5秒超时
+                
+                const response = await fetch(`${API_BASE_URL}/test/ping`, {
+                    method: 'GET',
+                    mode: 'cors',
+                    credentials: 'include',
+                    headers: {
+                        'Accept': 'application/json'
+                    },
+                    signal: controller.signal
+                }).catch(error => {
+                    console.error('Fetch调用抛出异常:', error.message);
+                    throw error; // 重新抛出以便外部catch捕获
+                });
+                
+                // 清除超时计时器
+                clearTimeout(timeoutId);
+                
+                // 如果 response 未定义，说明 fetch 调用失败
+                if (!response) {
+                    throw new Error('网络请求失败，无响应');
+                }
+                
+                console.log('API响应状态:', response.status, response.statusText);
+                
+                if (!response.ok) {
+                    let errorText = '';
+                    try {
+                        errorText = await response.text();
+                    } catch (e) {
+                        errorText = '无法获取错误详情';
+                    }
+                    
+                    console.error('API响应错误:', errorText);
+                    return null;
+                }
+                
+                // 尝试解析响应为JSON
+                let result;
+                try {
+                    result = await response.json();
+                } catch (e) {
+                    console.error('无法解析返回的JSON:', e);
+                    return null;
+                }
+                
+                console.log('API连接成功:', result);
+                return result;
+            } catch (error) {
+                console.error('API连接测试详细错误:', error);
+                
+                // 提供更具体的错误信息
+                if (error.name === 'AbortError') {
+                    console.error('连接超时，服务器响应时间过长');
+                } else if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
+                    console.error('网络错误，可能后端服务未启动或地址错误');
+                }
+                
+                return null;
+            }
+        }
+        
+        // 直接连接后端API
+        async function testAndInitialize() {
+            console.log('[CHECKING] 检查API连接中...');
+            
+            // 输出尝试连接的URL
+            console.log('尝试连接API基础URL:', API_BASE_URL);
+            console.log('尝试连接API测试URL:', `${API_BASE_URL}/test/ping`);
+            
+            // 测试API连接
+            const result = await testApiConnection();
+            
+            if (result && result.status === 'success') {
+                console.log('[SUCCESS] 已连接到后端服务');
+                // API连接成功，初始化页面
+                initializeApp();
+                return true;
+            } else {
+                console.error('[ERROR] 无法连接到后端服务');
+                
+                // 显示友好的错误提示
+                showErrorMessage('无法连接到后端API服务', '请确保后端服务已启动并运行在正确的端口上。如果服务已启动，请检查浏览器控制台获取更多信息。');
+                return false;
+            }
+        }
+        
+        // 添加显示错误消息的函数
+        function showErrorMessage(title, message) {
+            // 创建一个错误提示框
+            const errorDiv = document.createElement('div');
+            errorDiv.classList.add('fixed', 'inset-0', 'flex', 'items-center', 'justify-center', 'bg-black', 'bg-opacity-50', 'z-50');
+            errorDiv.innerHTML = `
+                <div class="bg-gray-800 border border-red-500 p-6 rounded-lg max-w-md">
+                    <h3 class="text-xl font-bold text-red-500 mb-4">${title}</h3>
+                    <p class="text-gray-300 mb-6">${message}</p>
+                    <div class="flex justify-end">
+                        <button class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+                            关闭
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // 添加到页面
+            document.body.appendChild(errorDiv);
+            
+            // 点击关闭按钮时移除
+            errorDiv.querySelector('button').addEventListener('click', function() {
+                document.body.removeChild(errorDiv);
+            });
+        }
+        
+        // 获取最近预测记录
+        async function fetchRecentPredictions() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/predictions/recent`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`获取最近预测失败: ${response.status} ${response.statusText}`);
+                }
+                
+                const predictions = await response.json();
+                console.log('获取到最近预测数据:', predictions);
+                
+                // 更新表格数据
+                updateRecentPredictionsTable(predictions);
+                
+            } catch (error) {
+                console.error('获取最近预测失败:', error);
+            }
+        }
+        
+        // 更新最近预测表格
+        function updateRecentPredictionsTable(predictions) {
+            if (!predictions || !predictions.length) {
+                console.log('没有最近预测数据');
+                return;
+            }
+            
+            // 获取表格体
+            const tableBody = document.querySelector('table tbody');
+            if (!tableBody) {
+                console.error('未找到预测记录表格');
+                return;
+            }
+            
+            // 清空现有行
+            tableBody.innerHTML = '';
+            
+            // 只显示最近4条记录
+            const recentPredictions = predictions.slice(0, 4);
+            
+            // 添加行
+            recentPredictions.forEach(prediction => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-100';
+                
+                // 计算误差率
+                const errorRate = prediction.actualMilkYield 
+                    ? ((prediction.predictedMilkYield - prediction.actualMilkYield) / prediction.actualMilkYield * 100).toFixed(1)
+                    : '--';
+                
+                // 确定状态
+                let status = '正常';
+                let statusClass = 'bg-green-100 text-green-600';
+                
+                if (errorRate !== '--') {
+                    const errorRateNum = Math.abs(parseFloat(errorRate));
+                    if (errorRateNum > 5) {
+                        status = '需注意';
+                        statusClass = 'bg-yellow-100 text-yellow-600';
+                    }
+                    if (errorRateNum > 10) {
+                        status = '异常';
+                        statusClass = 'bg-red-100 text-red-600';
+                    }
+                }
+                
+                // 格式化日期
+                const date = new Date(prediction.predictionTime);
+                const formattedDate = `${date.getFullYear()}-${(date.getMonth()+1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+                
+                // 设置行内容
+                row.innerHTML = `
+                    <td class="py-3 px-4 text-sm text-white">${prediction.cowId || '--'}</td>
+                    <td class="py-3 px-4 text-sm text-gray-500">${formattedDate}</td>
+                    <td class="py-3 px-4 text-sm text-white">${prediction.predictedMilkYield.toFixed(1)} 升/天</td>
+                    <td class="py-3 px-4 text-sm text-white">${prediction.actualMilkYield ? prediction.actualMilkYield.toFixed(1) + ' 升/天' : '--'}</td>
+                    <td class="py-3 px-4 text-sm ${errorRate.startsWith('-') ? 'text-green-600' : 'text-red-600'}">${errorRate}%</td>
+                    <td class="py-3 px-4"><span class="px-2 py-1 text-xs ${statusClass} rounded-full">${status}</span></td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            console.log('已更新最近预测表格');
+        }
+        
+        // 导出函数，使其在全局可用
+        window.addDebugLog = addDebugLog;
+        window.toggleDataPolling = toggleDataPolling;
+        window.updateApiStatus = updateApiStatus;
+        
+        // 页面加载完成后执行API连接测试
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                console.log('DOMContentLoaded 事件触发，开始页面初始化...');
+                
+                // 确保API_BASE_URL已设置
+                if (!window.API_BASE_URL) {
+                    console.error('API_BASE_URL未设置，使用默认值');
+                    window.API_BASE_URL = 'http://localhost:8080/api';
+                }
+                
+                console.log('页面加载完成，初始化API基础URL:', window.API_BASE_URL);
+                
+                // 测试API连接
+                testAndInitialize();
+            } catch (error) {
+                console.error('页面初始化过程中发生错误:', error);
+                
+                // 如果错误处理函数可用，显示错误弹窗
+                if (typeof showErrorMessage === 'function') {
+                    showErrorMessage('页面初始化失败', `加载过程中发生错误: ${error.message}`);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
